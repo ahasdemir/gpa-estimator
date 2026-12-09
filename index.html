@@ -25,6 +25,14 @@
           </div>
         </div>
         <div class="topbar__actions">
+          <label class="scale-picker" for="grade-system-select">
+            <span class="scale-picker__label">Not sistemi</span>
+            <select id="grade-system-select" class="select select--compact" aria-label="Not sistemi">
+              <option value="hacettepe">Hacettepe (A1–F6)</option>
+              <option value="harf">AA–FF</option>
+              <option value="plusminus">A+–F</option>
+            </select>
+          </label>
           <span class="privacy-pill" title="Tüm işlemler tarayıcınızda yerel olarak yapılır">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -289,10 +297,10 @@
       </div>
 
       <!-- Not Ölçeği Referansı -->
-      <section class="card scale-card" aria-label="Hacettepe not ölçeği">
+      <section class="card scale-card" aria-label="Not ölçeği">
         <div class="scale-card__head">
-          <h2 class="scale-card__title">Hacettepe Üniversitesi Not Ölçeği</h2>
-          <p class="scale-card__note">
+          <h2 id="scale-card-title" class="scale-card__title">Hacettepe Üniversitesi Not Ölçeği</h2>
+          <p id="scale-card-note" class="scale-card__note">
             GPA ve CGPA hesabı AKTS ağırlıklıdır: <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>.
             <strong>G</strong> (Geçti) ve <strong>M</strong> (Muaf) ortalamaya AKTS ile girmez; <strong>F1–F6</strong> ve <strong>K</strong> 0,00 sayılır.
           </p>

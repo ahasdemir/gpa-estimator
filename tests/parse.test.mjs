@@ -6,6 +6,7 @@ import {
   DEFAULT_EXPECTED_GRADE,
   calculateEstimation,
   calculateTargetAgno,
+  detectGradeSystem,
   detectTranscriptFormat,
   formatTrNumber,
   parseTranscriptText,
@@ -15,6 +16,8 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const bilsisFixturePath = path.resolve(__dirname, '../fixtures/transcript.txt');
 const edevletFixturePath = path.resolve(__dirname, '../fixtures/edevlet.txt');
+const edevletHarfFixturePath = path.resolve(__dirname, '../fixtures/edevlet-harf.txt');
+const edevletPlusMinusFixturePath = path.resolve(__dirname, '../fixtures/edevlet-plusminus.txt');
 
 let passed = 0;
 function test(name, fn) {
@@ -373,7 +376,134 @@ test('[e-Devlet] pdf.js boşluklu kolon/özet formatı, * ortalamaya katılmayan
   assert.equal(p.summary.allVerified, true);
 });
 
-// İki fixture için de dönem doğrulama tablolarını yazdır
+// =============================================================================
+// 4. Sentetik e-Devlet AA–FF (fixtures/edevlet-harf.txt) ve A+–F (fixtures/edevlet-plusminus.txt)
+// =============================================================================
+const edevletHarfText = fs.readFileSync(edevletHarfFixturePath, 'utf8');
+const parsedHarf = parseTranscriptText(edevletHarfText);
+
+test('[e-Devlet / harf] Format, not sistemi, ders sayısı, dönem GPA/CGPA ve künye (Δ 0,00) doğrulanır', () => {
+  assert.equal(detectTranscriptFormat(edevletHarfText), 'edevlet');
+  assert.equal(parsedHarf.format, 'edevlet');
+  assert.equal(parsedHarf.gradeSystem, 'harf');
+  assert.equal(parsedHarf.summary.termCount, 2);
+  assert.equal(parsedHarf.summary.totalCourses, 6);
+  assert.equal(parsedHarf.summary.gradedCourses, 5); // SEC102 (G) ortalama dışı
+  assert.equal(parsedHarf.summary.totalGradedAkts, 25);
+  assert.equal(parsedHarf.summary.currentAgnoRounded, 2.62);
+  assert.equal(parsedHarf.summary.completedAkts, 23); // FD (4 AKTS) kalır, DD (4) ve G (2) geçer
+  assert.equal(parsedHarf.summary.headerAgnoDiff, 0);
+  assert.equal(parsedHarf.summary.completedCreditsDiff, 0);
+  assert.equal(parsedHarf.summary.allVerified, true);
+
+  const [t1, t2] = parsedHarf.terms;
+  assert.equal(t1.courses.length, 3);
+  assert.equal(t1.calcTermCredit, 11);
+  assert.equal(t1.pdfTermCredit, 11);
+  assert.equal(t1.calcTermAkts, 15);
+  assert.equal(t1.pdfTermAkts, 15);
+  assert.equal(t1.calcAnoRounded, 3.03);
+  assert.equal(t1.calcAgnoRounded, 3.03);
+  assert.equal(t1.diffAno, 0);
+  assert.equal(t1.diffAgno, 0);
+
+  assert.equal(t2.courses.length, 3);
+  assert.equal(t2.calcTermCredit, 8);
+  assert.equal(t2.pdfTermCredit, 8);
+  assert.equal(t2.calcTermAkts, 10);
+  assert.equal(t2.pdfTermAkts, 10);
+  assert.equal(t2.calcAnoRounded, 2.0);
+  assert.equal(t2.calcAgnoRounded, 2.62);
+  assert.equal(t2.diffAno, 0);
+  assert.equal(t2.diffAgno, 0);
+});
+
+const edevletPlusMinusText = fs.readFileSync(edevletPlusMinusFixturePath, 'utf8');
+const parsedPlusMinus = parseTranscriptText(edevletPlusMinusText);
+
+test('[e-Devlet / plusminus] Format, not sistemi, ders sayısı, dönem GPA/CGPA ve künye (Δ 0,00) doğrulanır', () => {
+  assert.equal(detectTranscriptFormat(edevletPlusMinusText), 'edevlet');
+  assert.equal(parsedPlusMinus.format, 'edevlet');
+  assert.equal(parsedPlusMinus.gradeSystem, 'plusminus');
+  assert.equal(parsedPlusMinus.summary.termCount, 2);
+  assert.equal(parsedPlusMinus.summary.totalCourses, 6);
+  assert.equal(parsedPlusMinus.summary.gradedCourses, 6);
+  assert.equal(parsedPlusMinus.summary.totalGradedAkts, 27);
+  assert.equal(parsedPlusMinus.summary.currentAgnoRounded, 2.83);
+  assert.equal(parsedPlusMinus.summary.completedAkts, 25); // D- (4 AKTS) geçer, F (2 AKTS) kalır
+  assert.equal(parsedPlusMinus.summary.headerAgnoDiff, 0);
+  assert.equal(parsedPlusMinus.summary.completedCreditsDiff, 0);
+  assert.equal(parsedPlusMinus.summary.allVerified, true);
+
+  const [t1, t2] = parsedPlusMinus.terms;
+  assert.equal(t1.courses.length, 3);
+  assert.equal(t1.calcTermCredit, 11);
+  assert.equal(t1.pdfTermCredit, 11);
+  assert.equal(t1.calcTermAkts, 15);
+  assert.equal(t1.pdfTermAkts, 15);
+  assert.equal(t1.calcAnoRounded, 2.77);
+  assert.equal(t1.calcAgnoRounded, 2.77);
+  assert.equal(t1.diffAno, 0);
+  assert.equal(t1.diffAgno, 0);
+
+  assert.equal(t2.courses.length, 3);
+  assert.equal(t2.calcTermCredit, 9);
+  assert.equal(t2.pdfTermCredit, 9);
+  assert.equal(t2.calcTermAkts, 12);
+  assert.equal(t2.pdfTermAkts, 12);
+  assert.equal(t2.calcAnoRounded, 2.9);
+  assert.equal(t2.calcAgnoRounded, 2.83);
+  assert.equal(t2.diffAno, 0);
+  assert.equal(t2.diffAgno, 0);
+});
+
+test('[Not sistemleri] Algılama varsayılanı, G/K/M dışlama, -- devam satırı ve hedef CGPA doğru çalışır', () => {
+  assert.equal(parsedBilsis.gradeSystem, 'hacettepe');
+  assert.equal(parsedEdevlet.gradeSystem, 'hacettepe');
+  assert.equal(detectGradeSystem([]), 'hacettepe');
+  assert.equal(detectGradeSystem(['D', 'G', 'K', 'M', '--']), 'hacettepe');
+  assert.equal(detectGradeSystem(['A', 'B', 'C']), 'plusminus');
+
+  const mixedNonGpa = `
+    NOT DÖKÜM BELGESİ (TRANSCRIPT)
+    2025-2026 Güz Dönemi
+    BLM201  TEST DERSİ      Z  Tr  3  0  3  5  CB  72  G
+    SEC201  GEÇTİ DERS      S  Tr  2  0  2  3  G   -   G
+    SEC202  KALDI DERS      S  Tr  2  0  2  3  K   -   K
+    MUA201  MUAF DERS       Z  Tr  2  0  2  3  M   -   M
+    DEV201  DEVAM DERSİ     Z  Tr  3  0  3  5  --  -   --
+    DNO:2.50  GNO:2.50  TUK:3  TAKTS:5
+  `;
+  const p = parseTranscriptText(mixedNonGpa);
+  assert.equal(p.gradeSystem, 'harf');
+  assert.equal(p.summary.totalCourses, 5);
+  assert.equal(p.summary.gradedCourses, 1);
+  assert.equal(p.summary.ongoingCount, 1);
+  assert.equal(p.summary.completedAkts, 11); // BLM201 (5) + SEC201 (3) + MUA201 (3); K hariç
+  assert.equal(p.summary.allVerified, true);
+
+  // harf hedef CGPA: (12.5 + 5*x) / 10 = 3.0 -> x = 3.5 -> BA
+  const scenario = [{ id: 's1', name: 'DEV201', akts: 5, expectedGrade: 'BB', excluded: false }];
+  const targetHarf = calculateTargetAgno(p, scenario, 3.0);
+  assert.equal(targetHarf.status, 'reachable');
+  assert.equal(targetHarf.sufficientGrade.grade, 'BA');
+
+  // plusminus tahmin ve hedef CGPA
+  const pmScenario = [{ id: 's2', name: 'CS201', akts: 3, expectedGrade: 'A-', excluded: false }];
+  const estPm = calculateEstimation(parsedPlusMinus, pmScenario);
+  assert.equal(estPm.termAkts, 3);
+  assert.equal(estPm.estimatedTermAnoRounded, 3.7);
+  // (76.3 + 11.1) / 30 = 87.4 / 30 = 2.9133 -> 2.91
+  assert.equal(estPm.estimatedNewAgnoRounded, 2.91);
+  const targetPm = calculateTargetAgno(parsedPlusMinus, pmScenario, 2.9);
+  assert.equal(targetPm.status, 'reachable');
+  // (2.9 * 30 - 76.3) / 3 = 10.7 / 3 = 3.5666 -> A- (3.70)
+  assert.equal(targetPm.sufficientGrade.grade, 'A-');
+});
+
+// Tüm fixture'lar için dönem doğrulama tablolarını yazdır
 printVerificationTable('BİLSİS (fixtures/transcript.txt)', parsedBilsis);
 printVerificationTable('e-Devlet (fixtures/edevlet.txt)', parsedEdevlet);
+printVerificationTable('e-Devlet AA–FF (fixtures/edevlet-harf.txt)', parsedHarf);
+printVerificationTable('e-Devlet A+–F (fixtures/edevlet-plusminus.txt)', parsedPlusMinus);
 console.log(`\nToplam: ${passed} test geçti.`);

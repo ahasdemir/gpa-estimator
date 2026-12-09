@@ -6,7 +6,9 @@
  * Hem tarayıcıda (app.js) hem Node testlerinde (tests/parse.test.mjs) kullanılır.
  */
 
-export const GRADE_SCALE = Object.freeze({
+export const DEFAULT_GRADE_SYSTEM = 'hacettepe';
+
+const HACETTEPE_SCALE = Object.freeze({
   A1: 4.0,
   A2: 3.75,
   A3: 3.5,
@@ -28,41 +30,257 @@ export const GRADE_SCALE = Object.freeze({
   '--': null,
 });
 
-/** Geçer/kalır sayısal katsayısı olan notlar (yüksekten düşüğe, hedef önerisi için). */
-export const PASSING_GRADES_ASC = Object.freeze([
-  { grade: 'F3', points: 0.0 },
-  { grade: 'D', points: 1.75 },
-  { grade: 'C3', points: 2.0 },
-  { grade: 'C2', points: 2.25 },
-  { grade: 'C1', points: 2.5 },
-  { grade: 'B3', points: 2.75 },
-  { grade: 'B2', points: 3.0 },
-  { grade: 'B1', points: 3.25 },
-  { grade: 'A3', points: 3.5 },
-  { grade: 'A2', points: 3.75 },
-  { grade: 'A1', points: 4.0 },
-]);
+export const GRADE_SYSTEMS = Object.freeze({
+  hacettepe: Object.freeze({
+    id: 'hacettepe',
+    label: 'Hacettepe (A1–F6)',
+    title: 'Hacettepe Üniversitesi Not Ölçeği',
+    scale: HACETTEPE_SCALE,
+    minPassingPoint: 1.75,
+    defaultGrade: 'B2',
+    altDefaultGrade: 'A3',
+    topGrade: 'A1',
+    lowestGrade: Object.freeze({ grade: 'F3', points: 0.0 }),
+    bulkGrades: Object.freeze(['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1']),
+    passingGradesAsc: Object.freeze([
+      { grade: 'F3', points: 0.0 },
+      { grade: 'D', points: 1.75 },
+      { grade: 'C3', points: 2.0 },
+      { grade: 'C2', points: 2.25 },
+      { grade: 'C1', points: 2.5 },
+      { grade: 'B3', points: 2.75 },
+      { grade: 'B2', points: 3.0 },
+      { grade: 'B1', points: 3.25 },
+      { grade: 'A3', points: 3.5 },
+      { grade: 'A2', points: 3.75 },
+      { grade: 'A1', points: 4.0 },
+    ]),
+    selectableGrades: Object.freeze([
+      { grade: 'A1', label: 'A1 (4,00)', points: 4.0 },
+      { grade: 'A2', label: 'A2 (3,75)', points: 3.75 },
+      { grade: 'A3', label: 'A3 (3,50)', points: 3.5 },
+      { grade: 'B1', label: 'B1 (3,25)', points: 3.25 },
+      { grade: 'B2', label: 'B2 (3,00)', points: 3.0 },
+      { grade: 'B3', label: 'B3 (2,75)', points: 2.75 },
+      { grade: 'C1', label: 'C1 (2,50)', points: 2.5 },
+      { grade: 'C2', label: 'C2 (2,25)', points: 2.25 },
+      { grade: 'C3', label: 'C3 (2,00)', points: 2.0 },
+      { grade: 'D', label: 'D (1,75)', points: 1.75 },
+      { grade: 'F3', label: 'F3 (0,00)', points: 0.0 },
+      { grade: 'F1', label: 'F1 — Devamsız (0,00)', points: 0.0 },
+      { grade: 'F2', label: 'F2 — Sınava Girmedi (0,00)', points: 0.0 },
+      { grade: 'G', label: 'G — Geçti (Ort. dışı)', points: null },
+      { grade: 'K', label: 'K — Kaldı (0,00)', points: 0.0 },
+    ]),
+    referenceItems: Object.freeze([
+      ['A1', '4,00'],
+      ['A2', '3,75'],
+      ['A3', '3,50'],
+      ['B1', '3,25'],
+      ['B2', '3,00'],
+      ['B3', '2,75'],
+      ['C1', '2,50'],
+      ['C2', '2,25'],
+      ['C3', '2,00'],
+      ['D', '1,75'],
+      ['F1–F6', '0,00'],
+      ['K', '0,00'],
+      ['G / M', 'Hariç'],
+    ]),
+    noteHtml:
+      'GPA ve CGPA hesabı AKTS ağırlıklıdır: <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>. <strong>G</strong> (Geçti) ve <strong>M</strong> (Muaf) ortalamaya AKTS ile girmez; <strong>F1–F6</strong> ve <strong>K</strong> 0,00 sayılır.',
+  }),
+  harf: Object.freeze({
+    id: 'harf',
+    label: 'AA–FF',
+    title: 'AA–FF Not Ölçeği',
+    scale: Object.freeze({
+      AA: 4.0,
+      BA: 3.5,
+      BB: 3.0,
+      CB: 2.5,
+      CC: 2.0,
+      DC: 1.5,
+      DD: 1.0,
+      FD: 0.5,
+      FF: 0.0,
+      G: null,
+      K: null,
+      M: null,
+      '--': null,
+    }),
+    minPassingPoint: 1.0,
+    defaultGrade: 'BB',
+    altDefaultGrade: 'BA',
+    topGrade: 'AA',
+    lowestGrade: Object.freeze({ grade: 'FF', points: 0.0 }),
+    bulkGrades: Object.freeze(['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD']),
+    passingGradesAsc: Object.freeze([
+      { grade: 'FF', points: 0.0 },
+      { grade: 'FD', points: 0.5 },
+      { grade: 'DD', points: 1.0 },
+      { grade: 'DC', points: 1.5 },
+      { grade: 'CC', points: 2.0 },
+      { grade: 'CB', points: 2.5 },
+      { grade: 'BB', points: 3.0 },
+      { grade: 'BA', points: 3.5 },
+      { grade: 'AA', points: 4.0 },
+    ]),
+    selectableGrades: Object.freeze([
+      { grade: 'AA', label: 'AA (4,00)', points: 4.0 },
+      { grade: 'BA', label: 'BA (3,50)', points: 3.5 },
+      { grade: 'BB', label: 'BB (3,00)', points: 3.0 },
+      { grade: 'CB', label: 'CB (2,50)', points: 2.5 },
+      { grade: 'CC', label: 'CC (2,00)', points: 2.0 },
+      { grade: 'DC', label: 'DC (1,50)', points: 1.5 },
+      { grade: 'DD', label: 'DD (1,00)', points: 1.0 },
+      { grade: 'FD', label: 'FD (0,50)', points: 0.5 },
+      { grade: 'FF', label: 'FF (0,00)', points: 0.0 },
+      { grade: 'G', label: 'G — Geçti (Ort. dışı)', points: null },
+      { grade: 'K', label: 'K — Kaldı (Ort. dışı)', points: null },
+    ]),
+    referenceItems: Object.freeze([
+      ['AA', '4,00'],
+      ['BA', '3,50'],
+      ['BB', '3,00'],
+      ['CB', '2,50'],
+      ['CC', '2,00'],
+      ['DC', '1,50'],
+      ['DD', '1,00'],
+      ['FD', '0,50'],
+      ['FF', '0,00'],
+      ['G / K / M', 'Hariç'],
+    ]),
+    noteHtml:
+      'GPA ve CGPA hesabı AKTS ağırlıklıdır: <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>. <strong>DD</strong> ve üstü geçer; <strong>FD</strong> ve <strong>FF</strong> kalır. <strong>G</strong>, <strong>K</strong> ve <strong>M</strong> ortalamaya girmez.',
+  }),
+  plusminus: Object.freeze({
+    id: 'plusminus',
+    label: 'A+–F',
+    title: 'A+–F Not Ölçeği',
+    scale: Object.freeze({
+      'A+': 4.0,
+      A: 4.0,
+      'A-': 3.7,
+      'B+': 3.3,
+      B: 3.0,
+      'B-': 2.7,
+      'C+': 2.3,
+      C: 2.0,
+      'C-': 1.7,
+      'D+': 1.3,
+      D: 1.0,
+      'D-': 0.7,
+      F: 0.0,
+      G: null,
+      K: null,
+      M: null,
+      '--': null,
+    }),
+    minPassingPoint: 0.7,
+    defaultGrade: 'B',
+    altDefaultGrade: 'A-',
+    topGrade: 'A',
+    lowestGrade: Object.freeze({ grade: 'F', points: 0.0 }),
+    bulkGrades: Object.freeze(['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+']),
+    passingGradesAsc: Object.freeze([
+      { grade: 'F', points: 0.0 },
+      { grade: 'D-', points: 0.7 },
+      { grade: 'D', points: 1.0 },
+      { grade: 'D+', points: 1.3 },
+      { grade: 'C-', points: 1.7 },
+      { grade: 'C', points: 2.0 },
+      { grade: 'C+', points: 2.3 },
+      { grade: 'B-', points: 2.7 },
+      { grade: 'B', points: 3.0 },
+      { grade: 'B+', points: 3.3 },
+      { grade: 'A-', points: 3.7 },
+      { grade: 'A', points: 4.0 },
+      { grade: 'A+', points: 4.0 },
+    ]),
+    selectableGrades: Object.freeze([
+      { grade: 'A+', label: 'A+ (4,00)', points: 4.0 },
+      { grade: 'A', label: 'A (4,00)', points: 4.0 },
+      { grade: 'A-', label: 'A- (3,70)', points: 3.7 },
+      { grade: 'B+', label: 'B+ (3,30)', points: 3.3 },
+      { grade: 'B', label: 'B (3,00)', points: 3.0 },
+      { grade: 'B-', label: 'B- (2,70)', points: 2.7 },
+      { grade: 'C+', label: 'C+ (2,30)', points: 2.3 },
+      { grade: 'C', label: 'C (2,00)', points: 2.0 },
+      { grade: 'C-', label: 'C- (1,70)', points: 1.7 },
+      { grade: 'D+', label: 'D+ (1,30)', points: 1.3 },
+      { grade: 'D', label: 'D (1,00)', points: 1.0 },
+      { grade: 'D-', label: 'D- (0,70)', points: 0.7 },
+      { grade: 'F', label: 'F (0,00)', points: 0.0 },
+      { grade: 'G', label: 'G — Geçti (Ort. dışı)', points: null },
+      { grade: 'K', label: 'K — Kaldı (Ort. dışı)', points: null },
+    ]),
+    referenceItems: Object.freeze([
+      ['A+', '4,00'],
+      ['A', '4,00'],
+      ['A-', '3,70'],
+      ['B+', '3,30'],
+      ['B', '3,00'],
+      ['B-', '2,70'],
+      ['C+', '2,30'],
+      ['C', '2,00'],
+      ['C-', '1,70'],
+      ['D+', '1,30'],
+      ['D', '1,00'],
+      ['D-', '0,70'],
+      ['F', '0,00'],
+      ['G / K / M', 'Hariç'],
+    ]),
+    noteHtml:
+      'GPA ve CGPA hesabı AKTS ağırlıklıdır: <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>. <strong>D-</strong> ve üstü geçer; <strong>F</strong> kalır. <strong>G</strong>, <strong>K</strong> ve <strong>M</strong> ortalamaya girmez.',
+  }),
+});
+
+export const GRADE_SCALE = GRADE_SYSTEMS.hacettepe.scale;
+
+/** Geçer/kalır sayısal katsayısı olan notlar (düşükten yükseğe, hedef önerisi için). */
+export const PASSING_GRADES_ASC = GRADE_SYSTEMS.hacettepe.passingGradesAsc;
 
 /** Tahmin ekranındaki seçilebilir harf notları. */
-export const SELECTABLE_GRADES = Object.freeze([
-  { grade: 'A1', label: 'A1 (4,00)', points: 4.0 },
-  { grade: 'A2', label: 'A2 (3,75)', points: 3.75 },
-  { grade: 'A3', label: 'A3 (3,50)', points: 3.5 },
-  { grade: 'B1', label: 'B1 (3,25)', points: 3.25 },
-  { grade: 'B2', label: 'B2 (3,00)', points: 3.0 },
-  { grade: 'B3', label: 'B3 (2,75)', points: 2.75 },
-  { grade: 'C1', label: 'C1 (2,50)', points: 2.5 },
-  { grade: 'C2', label: 'C2 (2,25)', points: 2.25 },
-  { grade: 'C3', label: 'C3 (2,00)', points: 2.0 },
-  { grade: 'D', label: 'D (1,75)', points: 1.75 },
-  { grade: 'F3', label: 'F3 (0,00)', points: 0.0 },
-  { grade: 'F1', label: 'F1 — Devamsız (0,00)', points: 0.0 },
-  { grade: 'F2', label: 'F2 — Sınava Girmedi (0,00)', points: 0.0 },
-  { grade: 'G', label: 'G — Geçti (Ort. dışı)', points: null },
-  { grade: 'K', label: 'K — Kaldı (0,00)', points: 0.0 },
-]);
+export const SELECTABLE_GRADES = GRADE_SYSTEMS.hacettepe.selectableGrades;
 
-export const DEFAULT_EXPECTED_GRADE = 'B2';
+export const DEFAULT_EXPECTED_GRADE = GRADE_SYSTEMS.hacettepe.defaultGrade;
+
+const SYSTEM_MARKERS = Object.freeze({
+  hacettepe: new Set(['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'F1', 'F2', 'F3', 'F4', 'F6']),
+  harf: new Set(['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF']),
+  plusminus: new Set(['A+', 'A-', 'B+', 'B-', 'C+', 'C-', 'D+', 'D-', 'A', 'B', 'C', 'F']),
+});
+
+/**
+ * Verilen kimliğe karşılık gelen not sistemi tanımını döndürür (geçersizse hacettepe).
+ * @param {string} [systemId]
+ */
+export function getGradeSystem(systemId) {
+  return (systemId && GRADE_SYSTEMS[systemId]) || GRADE_SYSTEMS[DEFAULT_GRADE_SYSTEM];
+}
+
+/**
+ * Ders harf notları dizisinden not sistemini ayırt edici harflerin sayısına göre algılar.
+ * Ortak veya belirsiz notlar (D, G, K, M, --) oy vermez; algılanamazsa hacettepe döner.
+ * @param {string[]} grades
+ * @returns {'hacettepe' | 'harf' | 'plusminus'}
+ */
+export function detectGradeSystem(grades) {
+  const counts = { hacettepe: 0, harf: 0, plusminus: 0 };
+  for (const raw of grades || []) {
+    if (!raw) continue;
+    const key = String(raw).trim().toUpperCase();
+    if (SYSTEM_MARKERS.hacettepe.has(key)) counts.hacettepe += 1;
+    else if (SYSTEM_MARKERS.harf.has(key)) counts.harf += 1;
+    else if (SYSTEM_MARKERS.plusminus.has(key)) counts.plusminus += 1;
+  }
+  let best = DEFAULT_GRADE_SYSTEM;
+  for (const id of ['harf', 'plusminus']) {
+    if (counts[id] > counts[best]) best = id;
+  }
+  return counts[best] > 0 ? best : DEFAULT_GRADE_SYSTEM;
+}
 
 export const FORMAT_LABELS = Object.freeze({
   bilsis: 'BİLSİS',
@@ -111,15 +329,17 @@ export function formatTrNumber(value, decimals = 2) {
 
 /**
  * Harf notunun 4'lük sistem katsayısını döndürür.
- * G, M ve -- için null döner (ortalamaya AKTS ile girmez).
+ * Ortalamaya girmeyen notlar (G, M, -- ve hacettepe dışı K) için null döner.
  * @param {string} grade
+ * @param {string} [systemId]
  * @returns {number|null}
  */
-export function getGradePoint(grade) {
+export function getGradePoint(grade, systemId = DEFAULT_GRADE_SYSTEM) {
   if (!grade) return null;
   const key = String(grade).trim().toUpperCase();
-  if (Object.prototype.hasOwnProperty.call(GRADE_SCALE, key)) {
-    return GRADE_SCALE[key];
+  const { scale } = getGradeSystem(systemId);
+  if (Object.prototype.hasOwnProperty.call(scale, key)) {
+    return scale[key];
   }
   return null;
 }
@@ -178,13 +398,17 @@ export function extractLinesFromPdfItems(items) {
   });
 }
 
+const COURSE_GRADE_PATTERN =
+  'A1|A2|A3|B1|B2|B3|C1|C2|C3|F1|F2|F3|F4|F6|AA|BA|BB|CB|CC|DC|DD|FD|FF|A\\+|A-|B\\+|B-|C\\+|C-|D\\+|D-|A|B|C|D|F|G|K|M';
+
 // --- BİLSİS sabitleri ---
 
 const TERM_HEADER_RE =
   /^(\d{4}-\d{4})\s+(?:(Güz|Bahar|Yaz(?:\s+Okulu)?)(?:\s+(Muafiyet))?|(Muafiyet))$/i;
 
-const COURSE_LINE_RE =
-  /^([A-ZÇĞİÖŞÜ]{2,6}\d{3,4}[A-ZÇĞİÖŞÜ]?)\s+(.+?)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(--|\d+(?:[.,]\d+)?)\s+(A1|A2|A3|B1|B2|B3|C1|C2|C3|D|F1|F2|F3|F4|F6|G|K|M|--)$/;
+const COURSE_LINE_RE = new RegExp(
+  `^([A-ZÇĞİÖŞÜ]{2,6}\\d{3,4}[A-ZÇĞİÖŞÜ]?)\\s+(.+?)\\s+(\\d+(?:[.,]\\d+)?)\\s+(\\d+(?:[.,]\\d+)?)\\s+(--|\\d+(?:[.,]\\d+)?)\\s+(${COURSE_GRADE_PATTERN}|--)$`
+);
 
 const ANO_LINE_RE =
   /^ANO\s+(\d+(?:[.,]\d+)?)(?:\s+.*?(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?))?$/i;
@@ -202,8 +426,9 @@ const EQUIV_CODE_SUFFIX_RE = /\s+([A-ZÇĞİÖŞÜ]{2,6}\d{3,4}[A-ZÇĞİÖŞÜ]
 const EDEVLET_TERM_HEADER_RE =
   /^(\d{4}-\d{4})\s+(?:(Güz|Bahar|Yaz(?:\s+Okulu)?)(?:\s+(Dönemi|Diğer|Muafiyet))?|(Diğer|Muafiyet))(?:\s+Dersin\s+Statüsü.*|\s*$)/i;
 
-const EDEVLET_GRADED_COURSE_RE =
-  /^(\*?[A-ZÇĞİÖŞÜ]{2,6}\d{3,4}[A-ZÇĞİÖŞÜ]?)\s+(.+?)\s+([A-ZÇĞİÖŞÜ]{1,4}|--?)\s+([A-Za-zÇĞİÖŞÜçğıöşü./]+|--?)\s+(\d+(?:[.,]\d+)?|-)\s+(\d+(?:[.,]\d+)?|-)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(A1|A2|A3|B1|B2|B3|C1|C2|C3|D|F1|F2|F3|F4|F6|G|K|M)\s+(--|-|\d+(?:[.,]\d+)?)(?:\s+([A-ZÇĞİÖŞÜa-zçğıöşü0-9./-]+))?$/;
+const EDEVLET_GRADED_COURSE_RE = new RegExp(
+  `^(\\*?[A-ZÇĞİÖŞÜ]{2,6}\\d{3,4}[A-ZÇĞİÖŞÜ]?)\\s+(.+?)\\s+([A-ZÇĞİÖŞÜ]{1,4}|--?)\\s+([A-Za-zÇĞİÖŞÜçğıöşü./]+|--?)\\s+(\\d+(?:[.,]\\d+)?|-)\\s+(\\d+(?:[.,]\\d+)?|-)\\s+(\\d+(?:[.,]\\d+)?)\\s+(\\d+(?:[.,]\\d+)?)\\s+(${COURSE_GRADE_PATTERN}|--)\\s+(--|-|\\d+(?:[.,]\\d+)?)(?:\\s+([A-ZÇĞİÖŞÜa-zçğıöşü0-9./-]+))?$`
+);
 
 const EDEVLET_ONGOING_COURSE_RE =
   /^(\*?[A-ZÇĞİÖŞÜ]{2,6}\d{3,4}[A-ZÇĞİÖŞÜ]?)\s+(.+?)\s+([A-ZÇĞİÖŞÜ]{1,4}|--?)\s+([A-Za-zÇĞİÖŞÜçğıöşü./]+|--?)\s+(\d+(?:[.,]\d+)?|-)\s+(\d+(?:[.,]\d+)?|-)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(?:(?:--|-)\s+)?(--|-)\s+(--|-)$/;
@@ -495,10 +720,8 @@ function parseBilsisTerms(rawLines) {
       const akts = parseDecimal(courseMatch[4]) ?? 0;
       const pdfPoints = parseDecimal(courseMatch[5]);
       const letterGrade = courseMatch[6].trim();
-      const gradePoint = getGradePoint(letterGrade);
       const isOngoing = letterGrade === '--';
       const isRemoved = status !== null && status.toLowerCase() === 'kld';
-      const includedInGpa = !isOngoing && !isRemoved && gradePoint !== null && akts > 0;
 
       currentTerm.courses.push({
         id: `${currentTerm.id}-${code}-${currentTerm.courses.length}`,
@@ -512,11 +735,11 @@ function parseBilsisTerms(rawLines) {
         akts,
         pdfPoints,
         letterGrade,
-        gradePoint,
-        calcPoints: includedInGpa ? round2(gradePoint * akts) : null,
+        gradePoint: null,
+        calcPoints: null,
         isOngoing,
         isRemoved,
-        includedInGpa,
+        includedInGpa: false,
       });
     }
   }
@@ -626,7 +849,8 @@ function parseEdevletTerms(rawLines) {
       const akts = parseDecimal(courseMatch[8]) ?? 0;
 
       const letterGrade = gradedMatch ? courseMatch[9].trim() : '--';
-      const pdfPoints = gradedMatch ? parseDecimal(courseMatch[10]) : null;
+      const isOngoing = letterGrade === '--';
+      const pdfPoints = gradedMatch && !isOngoing ? parseDecimal(courseMatch[10]) : null;
       const comment = gradedMatch
         ? courseMatch[11]
           ? courseMatch[11].trim()
@@ -635,10 +859,7 @@ function parseEdevletTerms(rawLines) {
           ? courseMatch[10].trim()
           : '--';
 
-      const gradePoint = getGradePoint(letterGrade);
-      const isOngoing = letterGrade === '--';
       const isRemoved = isStarred;
-      const includedInGpa = !isOngoing && !isRemoved && gradePoint !== null && akts > 0;
 
       const course = {
         id: `${currentTerm.id}-${code}-${currentTerm.courses.length}`,
@@ -657,11 +878,11 @@ function parseEdevletTerms(rawLines) {
         akts,
         pdfPoints,
         letterGrade,
-        gradePoint,
-        calcPoints: includedInGpa ? round2(gradePoint * akts) : null,
+        gradePoint: null,
+        calcPoints: null,
         isOngoing,
         isRemoved,
-        includedInGpa,
+        includedInGpa: false,
       };
 
       currentTerm.courses.push(course);
@@ -686,11 +907,12 @@ function parseEdevletTerms(rawLines) {
 }
 
 /**
- * Hacettepe transkript düz metnini (BİLSİS veya e-Devlet) otomatik tanıyıp ayrıştırır
- * ve dönem/genel ortalamaları hesaplar.
+ * Transkript düz metnini (BİLSİS veya e-Devlet) ve not sistemini otomatik tanıyıp
+ * ayrıştırır, dönem/genel ortalamaları AKTS ağırlıklı hesaplar.
  * @param {string} text
+ * @param {{ gradeSystem?: 'hacettepe' | 'harf' | 'plusminus' }} [options]
  */
-export function parseTranscriptText(text) {
+export function parseTranscriptText(text, options = {}) {
   const normalizedText = String(text || '')
     .replace(/\r\n/g, '\n')
     .replace(/\f/g, '\n');
@@ -709,7 +931,14 @@ export function parseTranscriptText(text) {
       ? parseEdevletTerms(rawLines)
       : parseBilsisTerms(rawLines);
 
-  // Tüm dönemler için ANO ve kümülatif AGNO hesapla (Hacettepe AKTS ağırlıklı)
+  const detectedGradeSystem = detectGradeSystem(
+    terms.flatMap((t) => t.courses.map((c) => c.letterGrade))
+  );
+  const gradeSystemConfig = getGradeSystem(options.gradeSystem || detectedGradeSystem);
+  const gradeSystem = gradeSystemConfig.id;
+  const gradeSystemLabel = gradeSystemConfig.label;
+
+  // Tüm dönemler için dönem ve kümülatif ortalamaları hesapla (AKTS ağırlıklı)
   const latestGradedByCode = new Map();
   const latestCompletedByCode = new Map();
   let allCoursesCount = 0;
@@ -723,6 +952,13 @@ export function parseTranscriptText(text) {
 
     for (const course of term.courses) {
       allCoursesCount += 1;
+      const gradePoint = getGradePoint(course.letterGrade, gradeSystem);
+      const includedInGpa =
+        !course.isOngoing && !course.isRemoved && gradePoint !== null && course.akts > 0;
+      course.gradePoint = gradePoint;
+      course.includedInGpa = includedInGpa;
+      course.calcPoints = includedInGpa ? round2(gradePoint * course.akts) : null;
+
       if (course.isOngoing) {
         ongoingCourses.push(course);
       } else {
@@ -738,7 +974,8 @@ export function parseTranscriptText(text) {
           const isPassed =
             course.letterGrade === 'G' ||
             course.letterGrade === 'M' ||
-            (course.gradePoint !== null && course.gradePoint > 0);
+            (course.gradePoint !== null &&
+              course.gradePoint >= gradeSystemConfig.minPassingPoint);
           if (isPassed) {
             latestCompletedByCode.set(course.code, course);
           } else {
@@ -808,6 +1045,9 @@ export function parseTranscriptText(text) {
   return {
     format,
     formatLabel,
+    gradeSystem,
+    gradeSystemLabel,
+    detectedGradeSystem,
     student,
     terms,
     ongoingCourses,
@@ -840,7 +1080,11 @@ export function parseTranscriptText(text) {
  * @param {ReturnType<typeof parseTranscriptText>|null} parsed
  * @param {Array<{id: string, code?: string, name: string, akts: number, expectedGrade: string, excluded?: boolean, isCustom?: boolean}>} scenarioCourses
  */
-export function calculateEstimation(parsed, scenarioCourses) {
+export function calculateEstimation(
+  parsed,
+  scenarioCourses,
+  systemId = parsed?.gradeSystem || DEFAULT_GRADE_SYSTEM
+) {
   const baseMap = new Map();
   if (parsed?.latestGradedByCode) {
     for (const [code, course] of parsed.latestGradedByCode.entries()) {
@@ -867,7 +1111,7 @@ export function calculateEstimation(parsed, scenarioCourses) {
     if (sc.excluded) continue;
     const akts = Number(sc.akts);
     if (!Number.isFinite(akts) || akts <= 0) continue;
-    const gp = getGradePoint(sc.expectedGrade);
+    const gp = getGradePoint(sc.expectedGrade, systemId);
     if (gp === null) {
       nonGpaCount += 1;
       continue;
@@ -921,10 +1165,17 @@ export function calculateEstimation(parsed, scenarioCourses) {
  * @param {Array<{id: string, code?: string, name: string, akts: number, expectedGrade: string, excluded?: boolean, isCustom?: boolean}>} scenarioCourses
  * @param {number} targetAgno
  */
-export function calculateTargetAgno(parsed, scenarioCourses, targetAgno) {
+export function calculateTargetAgno(
+  parsed,
+  scenarioCourses,
+  targetAgno,
+  systemId = parsed?.gradeSystem || DEFAULT_GRADE_SYSTEM
+) {
+  const sys = getGradeSystem(systemId);
+  const gradesAsc = sys.passingGradesAsc;
   const target = Number(targetAgno);
   if (!Number.isFinite(target) || target < 0 || target > 4) {
-    return { status: 'invalid', message: 'Hedef AGNO 0,00 ile 4,00 arasında olmalıdır.' };
+    return { status: 'invalid', message: 'Hedef CGPA 0,00 ile 4,00 arasında olmalıdır.' };
   }
 
   // Aktif (dışlanmamış ve G/M olmayan veya not alabilecek) kalan dersler
@@ -932,8 +1183,8 @@ export function calculateTargetAgno(parsed, scenarioCourses, targetAgno) {
     if (sc.excluded) return false;
     const akts = Number(sc.akts);
     if (!Number.isFinite(akts) || akts <= 0) return false;
-    // G (Geçti) veya M (Muaf) seçildiyse ortalamaya girmez
-    const gp = getGradePoint(sc.expectedGrade);
+    // Ortalamaya girmeyen not (G, M veya hacettepe dışı K) seçildiyse hariç tut
+    const gp = getGradePoint(sc.expectedGrade, sys.id);
     return gp !== null;
   });
 
@@ -979,7 +1230,7 @@ export function calculateTargetAgno(parsed, scenarioCourses, targetAgno) {
       maxPossibleAgno,
       maxPossibleAgnoRounded: round2(maxPossibleAgno),
       sufficientGrade: null,
-      message: `Bu hedef (${formatTrNumber(target)}) mevcut kalan derslerle (4,00 ortalamayla bile) ulaşılamıyor. Tüm dersler A1 olursa ulaşılabilecek en yüksek AGNO: ${formatTrNumber(round2(maxPossibleAgno))}.`,
+      message: `Bu hedef (${formatTrNumber(target)}) mevcut kalan derslerle (4,00 ortalamayla bile) ulaşılamıyor. Tüm dersler ${sys.topGrade} olursa ulaşılabilecek en yüksek CGPA: ${formatTrNumber(round2(maxPossibleAgno))}.`,
     };
   }
 
@@ -993,18 +1244,18 @@ export function calculateTargetAgno(parsed, scenarioCourses, targetAgno) {
       requiredAverageRounded: 0,
       minPossibleAgno,
       minPossibleAgnoRounded: round2(minPossibleAgno),
-      sufficientGrade: { grade: 'F3', points: 0.0 },
-      message: `Hedef AGNO’ya (${formatTrNumber(target)}) kalan derslerden 0,00 bile alsanız ulaşılıyor.`,
+      sufficientGrade: sys.lowestGrade,
+      message: `Hedef CGPA’ya (${formatTrNumber(target)}) kalan derslerden 0,00 bile alsanız ulaşılıyor.`,
     };
   }
 
   const sufficientGrade =
-    PASSING_GRADES_ASC.find((g) => g.points + 1e-9 >= requiredAverage) ||
-    PASSING_GRADES_ASC[PASSING_GRADES_ASC.length - 1];
+    gradesAsc.find((g) => g.points + 1e-9 >= requiredAverage) ||
+    gradesAsc[gradesAsc.length - 1];
 
   // Alt sınır harfi (karışım önerisi için)
-  const lowerIdx = PASSING_GRADES_ASC.indexOf(sufficientGrade) - 1;
-  const lowerGrade = lowerIdx >= 0 ? PASSING_GRADES_ASC[lowerIdx] : null;
+  const lowerIdx = gradesAsc.indexOf(sufficientGrade) - 1;
+  const lowerGrade = lowerIdx >= 0 ? gradesAsc[lowerIdx] : null;
   const isExactGrade = Math.abs(sufficientGrade.points - requiredAverage) < 0.005;
 
   return {

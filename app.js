@@ -1,11 +1,11 @@
 import {
-  DEFAULT_EXPECTED_GRADE,
-  SELECTABLE_GRADES,
+  DEFAULT_GRADE_SYSTEM,
   calculateEstimation,
   calculateTargetAgno,
   extractLinesFromPdfItems,
   formatTrNumber,
   getGradePoint,
+  getGradeSystem,
   parseTranscriptText,
   round2,
 } from './parser.js';
@@ -26,6 +26,8 @@ async function getPdfJs() {
 }
 
 const state = {
+  rawText: null,
+  gradeSystem: DEFAULT_GRADE_SYSTEM,
   parsed: null,
   scenarioCourses: [],
   targetAgno: 3.5,
@@ -36,6 +38,7 @@ const state = {
 // DOM references
 const els = {
   globalDropOverlay: document.getElementById('global-drop-overlay'),
+  gradeSystemSelect: document.getElementById('grade-system-select'),
   headerUploadBtn: document.getElementById('header-upload-btn'),
   errorBanner: document.getElementById('error-banner'),
   errorTitle: document.getElementById('error-title'),
@@ -86,6 +89,8 @@ const els = {
   verificationSummaryText: document.getElementById('verification-summary-text'),
   verificationTableWrap: document.getElementById('verification-table-wrap'),
   termsContainer: document.getElementById('terms-container'),
+  scaleCardTitle: document.getElementById('scale-card-title'),
+  scaleCardNote: document.getElementById('scale-card-note'),
   gradeScaleGrid: document.getElementById('grade-scale-grid'),
 };
 
@@ -104,16 +109,36 @@ function getGradeBadgeClass(letter) {
   if (g.startsWith('A')) return 'grade-badge--a';
   if (g.startsWith('B')) return 'grade-badge--b';
   if (g.startsWith('C')) return 'grade-badge--c';
-  if (g === 'D') return 'grade-badge--d';
+  if (g.startsWith('D')) return 'grade-badge--d';
   if (g.startsWith('F') || g === 'K') return 'grade-badge--f';
   return 'grade-badge--neutral';
 }
 
-function buildGradeOptionsHtml(selectedGrade) {
-  return SELECTABLE_GRADES.map((g) => {
+function buildGradeOptionsHtml(selectedGrade, systemId = state.gradeSystem) {
+  return getGradeSystem(systemId).selectableGrades.map((g) => {
     const selected = g.grade === selectedGrade ? 'selected' : '';
     return `<option value="${escapeHtml(g.grade)}" ${selected}>${escapeHtml(g.label)}</option>`;
   }).join('');
+}
+
+function mapGradeToSystem(grade, fromSystemId, toSystemId) {
+  const fromSys = getGradeSystem(fromSystemId);
+  const toSys = getGradeSystem(toSystemId);
+  const key = String(grade || '').trim().toUpperCase();
+  const prevPoint = getGradePoint(key, fromSys.id);
+  if (prevPoint === null) {
+    return Object.prototype.hasOwnProperty.call(toSys.scale, key) ? key : toSys.defaultGrade;
+  }
+  let best = toSys.defaultGrade;
+  let bestDiff = Infinity;
+  for (const item of toSys.passingGradesAsc) {
+    const diff = Math.abs(item.points - prevPoint);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = item.grade;
+    }
+  }
+  return best;
 }
 
 function showError(title, message) {
@@ -195,6 +220,7 @@ async function handleFile(file) {
       return;
     }
 
+    state.rawText = rawText;
     loadParsedTranscript(parsed);
   } catch (err) {
     console.error('Dosya okuma hatası:', err);
@@ -207,15 +233,16 @@ async function handleFile(file) {
   }
 }
 
-function buildInitialScenario(parsed) {
+function buildInitialScenario(parsed, systemId = state.gradeSystem) {
   if (!parsed) return [];
+  const defaultGrade = getGradeSystem(systemId).defaultGrade;
   return parsed.ongoingCourses.map((c) => ({
     id: c.id,
     code: c.code,
     name: c.name,
     credit: c.credit,
     akts: c.akts,
-    expectedGrade: DEFAULT_EXPECTED_GRADE,
+    expectedGrade: defaultGrade,
     excluded: false,
     isCustom: false,
   }));
@@ -229,8 +256,10 @@ function suggestInitialTarget(currentAgno) {
 }
 
 function loadParsedTranscript(parsed) {
+  const prevSystemId = state.gradeSystem;
+  state.gradeSystem = parsed.gradeSystem || DEFAULT_GRADE_SYSTEM;
   state.parsed = parsed;
-  state.scenarioCourses = buildInitialScenario(parsed);
+  state.scenarioCourses = buildInitialScenario(parsed, state.gradeSystem);
   state.targetAgno = suggestInitialTarget(parsed.summary.currentAgnoRounded);
   state.allTermsExpanded = true;
 
@@ -241,6 +270,7 @@ function loadParsedTranscript(parsed) {
   els.headerUploadBtn.hidden = false;
   els.workspace.hidden = false;
 
+  renderGradeSystemControls(prevSystemId, true);
   renderStudentBar();
   renderScenarioList();
   renderLiveSummary();
@@ -249,6 +279,8 @@ function loadParsedTranscript(parsed) {
 
 function startManualMode() {
   hideError();
+  const sys = getGradeSystem(state.gradeSystem);
+  state.rawText = null;
   state.parsed = null;
   state.scenarioCourses = [
     {
@@ -256,7 +288,7 @@ function startManualMode() {
       code: '',
       name: 'Örnek Ders 1',
       akts: 5,
-      expectedGrade: DEFAULT_EXPECTED_GRADE,
+      expectedGrade: sys.defaultGrade,
       excluded: false,
       isCustom: true,
     },
@@ -265,7 +297,7 @@ function startManualMode() {
       code: '',
       name: 'Örnek Ders 2',
       akts: 5,
-      expectedGrade: 'A3',
+      expectedGrade: sys.altDefaultGrade,
       excluded: false,
       isCustom: true,
     },
@@ -337,12 +369,13 @@ function renderStudentBar() {
 
 function renderScenarioList() {
   const courses = state.scenarioCourses;
+  const sys = getGradeSystem(state.gradeSystem);
 
   if (state.parsed) {
     const ongoingCount = state.parsed.summary.ongoingCount;
     els.scenarioSubtitle.textContent =
       ongoingCount > 0
-        ? `Notu "--" olan ${ongoingCount} devam eden ders otomatik eklendi (varsayılan B2). Senaryo için ders ekleyip çıkarabilirsiniz.`
+        ? `Notu "--" olan ${ongoingCount} devam eden ders otomatik eklendi (varsayılan ${sys.defaultGrade}). Senaryo için ders ekleyip çıkarabilirsiniz.`
         : 'Transkriptte notu açıklanmamış (--) ders bulunmuyor. Gelecek dönem için aşağıdan senaryo dersi ekleyebilirsiniz.';
   } else {
     els.scenarioSubtitle.textContent =
@@ -357,7 +390,7 @@ function renderScenarioList() {
 
   els.scenarioList.innerHTML = courses
     .map((course) => {
-      const gp = getGradePoint(course.expectedGrade);
+      const gp = getGradePoint(course.expectedGrade, sys.id);
       const ptsText =
         course.excluded || gp === null
           ? 'Hariç'
@@ -408,7 +441,7 @@ function renderScenarioList() {
 }
 
 function renderLiveSummary() {
-  const est = calculateEstimation(state.parsed, state.scenarioCourses);
+  const est = calculateEstimation(state.parsed, state.scenarioCourses, state.gradeSystem);
   const summary = state.parsed?.summary;
 
   // Mevcut AGNO kartı
@@ -457,7 +490,8 @@ function renderLiveSummary() {
 }
 
 function renderTargetResult() {
-  const res = calculateTargetAgno(state.parsed, state.scenarioCourses, state.targetAgno);
+  const sys = getGradeSystem(state.gradeSystem);
+  const res = calculateTargetAgno(state.parsed, state.scenarioCourses, state.targetAgno, sys.id);
 
   if (res.status === 'invalid' || res.status === 'no_courses') {
     els.targetResult.className = 'target-result';
@@ -479,8 +513,8 @@ function renderTargetResult() {
         </div>
       </div>
       <p class="target-result__msg">${escapeHtml(res.message)}</p>
-      <button type="button" class="btn btn--secondary btn--sm btn--full" data-apply-grade="A1">
-        Tüm kalan derslere A1 (4,00) uygula
+      <button type="button" class="btn btn--secondary btn--sm btn--full" data-apply-grade="${escapeHtml(sys.topGrade)}">
+        Tüm kalan derslere ${escapeHtml(sys.topGrade)} (4,00) uygula
       </button>
     `;
     return;
@@ -724,23 +758,10 @@ function renderTranscriptSection() {
 }
 
 function renderGradeScaleReference() {
-  const items = [
-    ['A1', '4,00'],
-    ['A2', '3,75'],
-    ['A3', '3,50'],
-    ['B1', '3,25'],
-    ['B2', '3,00'],
-    ['B3', '2,75'],
-    ['C1', '2,50'],
-    ['C2', '2,25'],
-    ['C3', '2,00'],
-    ['D', '1,75'],
-    ['F1–F6', '0,00'],
-    ['K', '0,00'],
-    ['G / M', 'Hariç'],
-  ];
-
-  els.gradeScaleGrid.innerHTML = items
+  const sys = getGradeSystem(state.gradeSystem);
+  els.scaleCardTitle.textContent = sys.title;
+  els.scaleCardNote.innerHTML = sys.noteHtml;
+  els.gradeScaleGrid.innerHTML = sys.referenceItems
     .map(
       ([letter, pts]) => `
       <div class="scale-item">
@@ -750,6 +771,45 @@ function renderGradeScaleReference() {
     `
     )
     .join('');
+}
+
+function renderGradeSystemControls(prevSystemId = state.gradeSystem, resetCustom = false) {
+  const sys = getGradeSystem(state.gradeSystem);
+  els.gradeSystemSelect.value = sys.id;
+  els.resetScenarioBtn.textContent = `Sıfırla (${sys.defaultGrade})`;
+  els.bulkGradeButtons.innerHTML = sys.bulkGrades
+    .map(
+      (g) =>
+        `<button type="button" class="grade-chip" data-bulk-grade="${escapeHtml(g)}">${escapeHtml(g)}</button>`
+    )
+    .join('');
+  const currentCustom = els.customCourseGrade.value;
+  const nextCustom =
+    resetCustom || !currentCustom
+      ? sys.defaultGrade
+      : mapGradeToSystem(currentCustom, prevSystemId, sys.id);
+  els.customCourseGrade.innerHTML = buildGradeOptionsHtml(nextCustom, sys.id);
+  renderGradeScaleReference();
+}
+
+function setGradeSystem(nextSystemId) {
+  const prevSystemId = state.gradeSystem;
+  const sys = getGradeSystem(nextSystemId);
+  if (sys.id === prevSystemId) return;
+  state.gradeSystem = sys.id;
+  if (state.rawText !== null) {
+    state.parsed = parseTranscriptText(state.rawText, { gradeSystem: sys.id });
+  }
+  for (const c of state.scenarioCourses) {
+    c.expectedGrade = mapGradeToSystem(c.expectedGrade, prevSystemId, sys.id);
+  }
+  renderGradeSystemControls(prevSystemId);
+  if (!els.workspace.hidden) {
+    renderStudentBar();
+    renderScenarioList();
+    renderLiveSummary();
+    renderTranscriptSection();
+  }
 }
 
 function applyGradeToAllActive(grade) {
@@ -763,8 +823,9 @@ function applyGradeToAllActive(grade) {
 }
 
 function initEvents() {
-  // Custom add course grade dropdown
-  els.customCourseGrade.innerHTML = buildGradeOptionsHtml(DEFAULT_EXPECTED_GRADE);
+  els.gradeSystemSelect.addEventListener('change', (e) => {
+    setGradeSystem(e.target.value);
+  });
 
   // Error close
   els.errorCloseBtn.addEventListener('click', hideError);
@@ -857,11 +918,12 @@ function initEvents() {
 
   // Reset scenario
   els.resetScenarioBtn.addEventListener('click', () => {
+    const defaultGrade = getGradeSystem(state.gradeSystem).defaultGrade;
     if (state.parsed) {
-      state.scenarioCourses = buildInitialScenario(state.parsed);
+      state.scenarioCourses = buildInitialScenario(state.parsed, state.gradeSystem);
     } else {
       for (const c of state.scenarioCourses) {
-        c.expectedGrade = DEFAULT_EXPECTED_GRADE;
+        c.expectedGrade = defaultGrade;
         c.excluded = false;
       }
     }
@@ -907,7 +969,8 @@ function initEvents() {
     e.preventDefault();
     const name = els.customCourseName.value.trim();
     const akts = Number(els.customCourseAkts.value.replace(',', '.'));
-    const expectedGrade = els.customCourseGrade.value || DEFAULT_EXPECTED_GRADE;
+    const defaultGrade = getGradeSystem(state.gradeSystem).defaultGrade;
+    const expectedGrade = els.customCourseGrade.value || defaultGrade;
 
     if (!name) {
       els.customCourseName.focus();
@@ -930,7 +993,7 @@ function initEvents() {
 
     els.customCourseName.value = '';
     els.customCourseAkts.value = '5';
-    els.customCourseGrade.value = DEFAULT_EXPECTED_GRADE;
+    els.customCourseGrade.value = defaultGrade;
 
     renderScenarioList();
     renderLiveSummary();
@@ -988,5 +1051,5 @@ function initEvents() {
   });
 }
 
-renderGradeScaleReference();
+renderGradeSystemControls(state.gradeSystem, true);
 initEvents();
