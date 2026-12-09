@@ -1,0 +1,7 @@
+fixtures/*.pdf
+fixtures/*.txt
+node_modules/
+
+dist/
+.wrangler/
+screenshot.png

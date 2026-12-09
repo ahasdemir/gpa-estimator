@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hacettepe GPA &amp; CGPA Tahminleyici</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="global-drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+      <div class="drop-overlay__box">
+        <span class="drop-overlay__icon" aria-hidden="true">📄</span>
+        <p class="drop-overlay__title">Transkript PDF dosyasını buraya bırakın</p>
+        <p class="drop-overlay__sub">Dosya sunucuya gönderilmez, yalnızca tarayıcınızda işlenir.</p>
+      </div>
+    </div>
+
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <div class="brand">
+          <div class="brand__mark" aria-hidden="true">HÜ</div>
+          <div class="brand__text">
+            <h1 class="brand__title">GPA Tahminleyici</h1>
+            <p class="brand__subtitle">Hacettepe Not Durum Belgesi · GPA &amp; CGPA</p>
+          </div>
+        </div>
+        <div class="topbar__actions">
+          <span class="privacy-pill" title="Tüm işlemler tarayıcınızda yerel olarak yapılır">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Yalnızca tarayıcıda</span>
+          </span>
+          <button id="header-upload-btn" class="btn btn--secondary btn--sm" type="button" hidden>
+            Yeni PDF Yükle
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- Hata Mesajı -->
+      <div id="error-banner" class="alert alert--error" role="alert" hidden>
+        <div class="alert__content">
+          <strong id="error-title">Dosya okunamadı</strong>
+          <p id="error-message"></p>
+        </div>
+        <button id="error-close-btn" class="icon-btn" type="button" aria-label="Hatayı kapat">✕</button>
+      </div>
+
+      <!-- Yükleme Alanı -->
+      <section id="upload-section" class="upload-section" aria-label="Transkript yükleme">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Hacettepe transkript PDF dosyasını seçin veya sürükleyip bırakın">
+          <input id="file-input" type="file" accept=".pdf,application/pdf,.txt,text/plain" hidden />
+          <div class="dropzone__icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <polyline points="9 15 12 12 15 15"></polyline>
+            </svg>
+          </div>
+          <h2 class="dropzone__title">Transkript PDF’ini sürükleyip bırakın</h2>
+          <p class="dropzone__desc">
+            Hacettepe Üniversitesi BİLSİS (<strong>Not Durum Belgesi</strong>) veya e-Devlet (<strong>Not Döküm Belgesi</strong>) PDF’i.
+          </p>
+          <div class="dropzone__buttons">
+            <button id="select-file-btn" class="btn btn--primary" type="button">
+              PDF Dosyası Seç
+            </button>
+            <button id="manual-mode-btn" class="btn btn--ghost" type="button">
+              PDF olmadan senaryo oluştur
+            </button>
+          </div>
+          <p class="dropzone__hint">
+            Çevrimdışı çalışır · Hiçbir kişisel veri dışarı gönderilmez · Düz metin (.txt) de desteklenir
+          </p>
+        </div>
+      </section>
+
+      <!-- Yükleme Göstergesi -->
+      <div id="loading-indicator" class="loading-card" hidden aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text">PDF okunuyor ve dönem ortalamaları doğrulanıyor…</p>
+      </div>
+
+      <!-- Ana Çalışma Alanı (PDF yüklendiğinde veya manuel modda görünür) -->
+      <div id="workspace" class="workspace" hidden>
+        <!-- Öğrenci ve Doğrulama Şeridi -->
+        <section id="student-bar" class="student-bar card" hidden aria-label="Öğrenci ve doğrulama özeti">
+          <div class="student-bar__info">
+            <div class="student-bar__primary">
+              <span id="student-name" class="student-bar__name"></span>
+              <span id="student-no" class="chip chip--muted"></span>
+              <span id="format-badge" class="chip chip--format" hidden></span>
+            </div>
+            <p id="student-dept" class="student-bar__dept"></p>
+          </div>
+          <div id="verification-badge" class="verification-pill"></div>
+        </section>
+
+        <!-- Canlı Özet KPI Kartları -->
+        <section class="kpi-grid" aria-label="Not ortalaması özeti">
+          <article class="kpi-card">
+            <div class="kpi-card__header">
+              <span class="kpi-card__label">CGPA (mevcut)</span>
+              <span id="kpi-current-diff" class="chip chip--ok" hidden></span>
+            </div>
+            <div class="kpi-card__value-row">
+              <span id="kpi-current-agno" class="kpi-card__value">0,00</span>
+              <span class="kpi-card__scale">/ 4,00</span>
+            </div>
+            <p id="kpi-current-meta" class="kpi-card__meta">0 AKTS · 0 notlu ders</p>
+          </article>
+
+          <article class="kpi-card">
+            <div class="kpi-card__header">
+              <span class="kpi-card__label">GPA (dönem tahmini)</span>
+              <span id="kpi-term-akts-badge" class="chip chip--muted">0 AKTS</span>
+            </div>
+            <div class="kpi-card__value-row">
+              <span id="kpi-est-ano" class="kpi-card__value">--</span>
+              <span class="kpi-card__scale">/ 4,00</span>
+            </div>
+            <p id="kpi-est-ano-meta" class="kpi-card__meta">0 aktif senaryo dersi</p>
+          </article>
+
+          <article class="kpi-card kpi-card--accent">
+            <div class="kpi-card__header">
+              <span class="kpi-card__label">CGPA (tahmini)</span>
+              <span id="kpi-delta-badge" class="delta-badge delta-badge--neutral">Δ 0,00</span>
+            </div>
+            <div class="kpi-card__value-row">
+              <span id="kpi-est-agno" class="kpi-card__value">0,00</span>
+              <span class="kpi-card__scale">/ 4,00</span>
+            </div>
+            <p id="kpi-est-agno-meta" class="kpi-card__meta">Toplam 0 AKTS</p>
+          </article>
+        </section>
+
+        <!-- Tahmin + Hedef CGPA İki Sütun -->
+        <div class="estimator-layout">
+          <!-- Sol: Devam Eden Dersler ve Senaryo -->
+          <section class="card panel" aria-label="Dönem sonu tahmini ve senaryo">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">Dönem Sonu Tahmini</h2>
+                <p id="scenario-subtitle" class="panel__subtitle">
+                  Devam eden dersler için beklenen harf notunu seçin veya senaryo dersi ekleyin.
+                </p>
+              </div>
+              <button id="reset-scenario-btn" class="btn btn--ghost btn--sm" type="button">
+                Sıfırla (B2)
+              </button>
+            </div>
+
+            <!-- Toplu Harf Atama Çubuğu -->
+            <div class="bulk-bar" aria-label="Tüm derslere toplu harf notu uygula">
+              <span class="bulk-bar__label">Tümünü yap:</span>
+              <div class="bulk-bar__buttons" id="bulk-grade-buttons">
+                <button type="button" class="grade-chip" data-bulk-grade="A1">A1</button>
+                <button type="button" class="grade-chip" data-bulk-grade="A2">A2</button>
+                <button type="button" class="grade-chip" data-bulk-grade="A3">A3</button>
+                <button type="button" class="grade-chip" data-bulk-grade="B1">B1</button>
+                <button type="button" class="grade-chip" data-bulk-grade="B2">B2</button>
+                <button type="button" class="grade-chip" data-bulk-grade="B3">B3</button>
+                <button type="button" class="grade-chip" data-bulk-grade="C1">C1</button>
+              </div>
+            </div>
+
+            <!-- Ders Listesi -->
+            <div id="scenario-list" class="scenario-list"></div>
+
+            <!-- Senaryo Dersi Ekle Formu -->
+            <form id="add-course-form" class="add-course-form" novalidate>
+              <div class="add-course-form__title">Senaryo için ders ekle</div>
+              <div class="add-course-form__grid">
+                <label class="field field--grow">
+                  <span class="field__label">Ders adı</span>
+                  <input
+                    id="custom-course-name"
+                    class="input"
+                    type="text"
+                    placeholder="Örn. Seçmeli Ders"
+                    maxlength="80"
+                    required
+                  />
+                </label>
+                <label class="field field--akts">
+                  <span class="field__label">AKTS</span>
+                  <input
+                    id="custom-course-akts"
+                    class="input input--num"
+                    type="number"
+                    min="0.5"
+                    max="30"
+                    step="0.5"
+                    value="5"
+                    required
+                  />
+                </label>
+                <label class="field field--grade">
+                  <span class="field__label">Harf</span>
+                  <select id="custom-course-grade" class="select"></select>
+                </label>
+                <button class="btn btn--primary add-course-form__submit" type="submit">
+                  + Ekle
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Sağ: Hedef CGPA Hesaplayıcı -->
+          <aside class="card panel target-panel" aria-label="Hedef CGPA hesaplayıcı">
+            <div class="panel__header">
+              <div>
+                <h2 class="panel__title">Hedef CGPA</h2>
+                <p class="panel__subtitle">
+                  İstenen CGPA için kalan aktif derslerde gereken ortalama not.
+                </p>
+              </div>
+            </div>
+
+            <div class="target-controls">
+              <div class="target-input-row">
+                <label class="target-input-label" for="target-agno-input">Hedeflediğiniz CGPA</label>
+                <input
+                  id="target-agno-input"
+                  class="input input--target"
+                  type="number"
+                  min="0"
+                  max="4"
+                  step="0.01"
+                  value="3.50"
+                  inputmode="decimal"
+                />
+              </div>
+              <input
+                id="target-agno-range"
+                class="range-slider"
+                type="range"
+                min="1.50"
+                max="4.00"
+                step="0.01"
+                value="3.50"
+                aria-label="Hedef CGPA kaydırıcı"
+              />
+              <div class="preset-chips" id="target-presets">
+                <button type="button" class="preset-chip" data-target="3.00">3,00 Onur</button>
+                <button type="button" class="preset-chip" data-target="3.25">3,25</button>
+                <button type="button" class="preset-chip" data-target="3.50">3,50 Y. Onur</button>
+                <button type="button" class="preset-chip" data-target="3.75">3,75</button>
+              </div>
+            </div>
+
+            <div id="target-result" class="target-result" aria-live="polite"></div>
+          </aside>
+        </div>
+
+        <!-- Tüm Dönemler & Doğrulama Tablosu -->
+        <section id="transcript-section" class="transcript-section" hidden aria-label="Transkript dönemleri ve doğrulama">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Dönemler ve Ders Tablosu</h2>
+              <p class="section-subtitle">
+                Her dönemin hesaplanan GPA ve CGPA değeri PDF’teki resmi özet satırlarıyla karşılaştırılır.
+              </p>
+            </div>
+            <div class="section-controls">
+              <button id="toggle-all-terms-btn" class="btn btn--secondary btn--sm" type="button">
+                Tümünü Daralt
+              </button>
+            </div>
+          </div>
+
+          <!-- Dönem Özeti & Doğrulama Matrisi -->
+          <div class="card verification-card">
+            <div class="verification-card__head">
+              <h3>Dönem Bazlı Doğrulama Özeti</h3>
+              <span id="verification-summary-text" class="verification-card__summary"></span>
+            </div>
+            <div id="verification-table-wrap" class="verification-list"></div>
+          </div>
+
+          <!-- Dönem Kartları -->
+          <div id="terms-container" class="terms-container"></div>
+        </section>
+      </div>
+
+      <!-- Not Ölçeği Referansı -->
+      <section class="card scale-card" aria-label="Hacettepe not ölçeği">
+        <div class="scale-card__head">
+          <h2 class="scale-card__title">Hacettepe Üniversitesi Not Ölçeği</h2>
+          <p class="scale-card__note">
+            GPA ve CGPA hesabı AKTS ağırlıklıdır: <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>.
+            <strong>G</strong> (Geçti) ve <strong>M</strong> (Muaf) ortalamaya AKTS ile girmez; <strong>F1–F6</strong> ve <strong>K</strong> 0,00 sayılır.
+          </p>
+        </div>
+        <div class="scale-grid" id="grade-scale-grid"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <span>Hacettepe Transkript GPA Tahminleyici</span>
+        <span>pdf.js yerel kopya · Sıfır dış istek · Veri tarayıcıda kalır</span>
+      </div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
