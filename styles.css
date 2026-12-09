@@ -1635,3 +1635,13 @@ body {
     display: none;
   }
 }
+
+
+.alert__detail {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+  word-break: break-word;
+}

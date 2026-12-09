@@ -15,9 +15,11 @@ let pdfjsPromise = null;
 
 async function getPdfJs() {
   if (!pdfjsPromise) {
-    pdfjsPromise = import('./vendor/pdf.min.mjs').then((lib) => {
+    pdfjsPromise = Promise.resolve().then(() => {
+      const lib = window.pdfjsLib;
+      if (!lib) throw new Error('PDF motoru yüklenemedi (vendor/pdf.min.js)');
       lib.GlobalWorkerOptions.workerSrc = new URL(
-        './vendor/pdf.worker.min.mjs',
+        './vendor/pdf.worker.min.js',
         import.meta.url
       ).href;
       return lib;
@@ -44,6 +46,7 @@ const els = {
   errorBanner: document.getElementById('error-banner'),
   errorTitle: document.getElementById('error-title'),
   errorMessage: document.getElementById('error-message'),
+  errorDetail: document.getElementById('error-detail'),
   errorCloseBtn: document.getElementById('error-close-btn'),
   uploadSection: document.getElementById('upload-section'),
   dropzone: document.getElementById('dropzone'),
@@ -140,9 +143,13 @@ function mapGradeToSystem(grade, fromSystemId, toSystemId) {
   return best;
 }
 
-function showError(title, message) {
+function showError(title, message, detail = '') {
   els.errorTitle.textContent = title;
   els.errorMessage.textContent = message;
+  if (els.errorDetail) {
+    els.errorDetail.textContent = detail;
+    els.errorDetail.hidden = !detail;
+  }
   els.errorBanner.hidden = false;
 }
 
@@ -223,9 +230,11 @@ async function handleFile(file) {
     loadParsedTranscript(parsed);
   } catch (err) {
     console.error('Dosya okuma hatası:', err);
+    const stackLine = (err?.stack || '').split('\n').slice(0, 3).join(' | ').slice(0, 240);
     showError(
       'PDF okunurken hata oluştu',
-      err?.message || 'Dosya bozuk, şifreli veya tarayıcıda okunamıyor olabilir.'
+      err?.message || 'Dosya bozuk, şifreli veya tarayıcıda okunamıyor olabilir.',
+      [err?.name, stackLine].filter(Boolean).join(' · ')
     );
   } finally {
     setLoading(false);

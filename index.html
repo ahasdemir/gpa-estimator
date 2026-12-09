@@ -4,6 +4,52 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GPA &amp; CGPA Tahminleyici — Transkriptten Dönem Sonu Notu</title>
+    <script>
+  /* Eski Safari/iOS için küçük uyumluluk katmanı (modüllerden önce çalışır) */
+  (function () {
+    if (!Promise.withResolvers) {
+      Promise.withResolvers = function () {
+        var resolve, reject;
+        var promise = new Promise(function (res, rej) { resolve = res; reject = rej; });
+        return { promise: promise, resolve: resolve, reject: reject };
+      };
+    }
+    if (!Object.hasOwn) {
+      Object.hasOwn = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); };
+    }
+    if (!Array.prototype.at) {
+      Array.prototype.at = function (n) {
+        var len = this.length >>> 0; n = Math.trunc(n) || 0;
+        if (n < 0) n += len;
+        return n < 0 || n >= len ? undefined : this[n];
+      };
+    }
+    if (!Array.prototype.findLast) {
+      Array.prototype.findLast = function (fn, thisArg) {
+        for (var i = this.length - 1; i >= 0; i -= 1) if (fn.call(thisArg, this[i], i, this)) return this[i];
+        return undefined;
+      };
+    }
+    if (!Array.prototype.findLastIndex) {
+      Array.prototype.findLastIndex = function (fn, thisArg) {
+        for (var i = this.length - 1; i >= 0; i -= 1) if (fn.call(thisArg, this[i], i, this)) return i;
+        return -1;
+      };
+    }
+    if (!String.prototype.replaceAll) {
+      String.prototype.replaceAll = function (search, repl) {
+        if (Object.prototype.toString.call(search) === '[object RegExp]') {
+          if (!search.global) throw new TypeError('replaceAll requires a global regex');
+          return this.replace(search, repl);
+        }
+        return this.split(String(search)).join(repl);
+      };
+    }
+    if (!window.structuredClone) {
+      window.structuredClone = function (value) { return JSON.parse(JSON.stringify(value)); };
+    }
+  })();
+</script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -53,6 +99,7 @@
         <div class="alert__content">
           <strong id="error-title">Dosya okunamadı</strong>
           <p id="error-message"></p>
+          <p id="error-detail" class="alert__detail" hidden></p>
         </div>
         <button id="error-close-btn" class="icon-btn" type="button" aria-label="Hatayı kapat">✕</button>
       </div>
@@ -318,6 +365,7 @@
       </div>
     </footer>
 
+    <script src="./vendor/pdf.min.js"></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>
