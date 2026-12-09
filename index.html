@@ -301,11 +301,13 @@
         <div class="scale-card__head">
           <h2 id="scale-card-title" class="scale-card__title">Not Ölçekleri</h2>
           <p id="scale-card-note" class="scale-card__note">
-            Üç sistem birlikte gösterilir; seçili olan vurgulanır. GPA ve CGPA hesabı AKTS ağırlıklıdır:
-            <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>. <strong>G</strong> ve <strong>M</strong> ortalamaya girmez.
+            AKTS ağırlıklı<span class="scale-card__formula"> · <code>Σ(katsayı × AKTS) / Σ(AKTS)</code></span>
           </p>
         </div>
-        <div class="scale-grid" id="grade-scale-grid"></div>
+        <div class="scale-accordion" id="grade-scale-grid"></div>
+        <p class="scale-card__footnote">
+          <strong>G / K / M</strong> ortalamaya girmez (Hacettepe’de K: 0,00).
+        </p>
       </section>
     </main>
 

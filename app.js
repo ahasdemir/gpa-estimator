@@ -90,8 +90,6 @@ const els = {
   verificationSummaryText: document.getElementById('verification-summary-text'),
   verificationTableWrap: document.getElementById('verification-table-wrap'),
   termsContainer: document.getElementById('terms-container'),
-  scaleCardTitle: document.getElementById('scale-card-title'),
-  scaleCardNote: document.getElementById('scale-card-note'),
   gradeScaleGrid: document.getElementById('grade-scale-grid'),
 };
 
@@ -760,35 +758,33 @@ function renderTranscriptSection() {
 
 function renderGradeScaleReference() {
   const activeId = state.gradeSystem;
-  const systems = Object.values(GRADE_SYSTEMS);
-  els.scaleCardTitle.textContent = 'Not Ölçekleri';
-  els.scaleCardNote.innerHTML =
-    'Üç sistem birlikte gösterilir; seçili olan vurgulanır. GPA ve CGPA hesabı AKTS ağırlıklıdır: ' +
-    '<code>Σ(katsayı × AKTS) / Σ(AKTS)</code>. ' +
-    '<strong>G</strong> ve <strong>M</strong> ortalamaya girmez; başarısız notlar 0,00 sayılır.';
-  els.gradeScaleGrid.innerHTML = systems
-    .map(
-      (sys) => `
-      <section class="scale-section${sys.id === activeId ? ' is-active' : ''}">
-        <h3 class="scale-section__title">
-          <span>${sys.title}</span>
-          ${sys.id === activeId ? '<span class="scale-section__tag">seçili</span>' : ''}
-        </h3>
+  els.gradeScaleGrid.innerHTML = Object.values(GRADE_SYSTEMS)
+    .map((sys) => {
+      const isActive = sys.id === activeId;
+      const items = sys.referenceItems.filter(([, pts]) => pts !== 'Hariç');
+      return `
+      <details class="scale-section${isActive ? ' is-active' : ''}" data-scale-id="${escapeHtml(sys.id)}" name="grade-scales"${isActive ? ' open' : ''}>
+        <summary class="scale-section__summary" title="${escapeHtml(sys.title)}">
+          <span class="scale-section__chevron" aria-hidden="true">▶</span>
+          <span class="scale-section__label">${escapeHtml(sys.label)}</span>
+          <span class="scale-section__meta">· ${items.length} not</span>
+          ${isActive ? '<span class="scale-section__tag">seçili</span>' : ''}
+        </summary>
         <div class="scale-grid">
-          ${sys.referenceItems
+          ${items
             .map(
               ([letter, pts]) => `
             <div class="scale-item">
-              <span class="scale-item__letter">${letter}</span>
-              <span class="scale-item__pts">${pts}</span>
+              <span class="scale-item__letter">${escapeHtml(letter)}</span>
+              <span class="scale-item__pts">${escapeHtml(pts)}</span>
             </div>
           `
             )
             .join('')}
         </div>
-      </section>
-    `
-    )
+      </details>
+    `;
+    })
     .join('');
 }
 
