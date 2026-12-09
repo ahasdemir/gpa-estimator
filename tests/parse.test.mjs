@@ -81,7 +81,7 @@ const parsedBilsis = parseTranscriptText(bilsisText);
 test('[BİLSİS] Format otomatik olarak BİLSİS olarak tanınır', () => {
   assert.equal(detectTranscriptFormat(bilsisText), 'bilsis');
   assert.equal(parsedBilsis.format, 'bilsis');
-  assert.equal(parsedBilsis.formatLabel, 'BİLSİS');
+  assert.equal(parsedBilsis.formatLabel, 'BİLSİS (Hacettepe)');
 });
 
 test('[BİLSİS] fixtures/transcript.txt 9 dönem ve 35 ders (30 notlu + 5 devam eden) olarak ayrıştırılır', () => {

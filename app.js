@@ -200,7 +200,7 @@ async function handleFile(file) {
   if (!isPdf && !isTxt) {
     showError(
       'Desteklenmeyen dosya türü',
-      'Lütfen Hacettepe Üniversitesi BİLSİS (Not Durum Belgesi) veya e-Devlet (Not Döküm Belgesi) PDF ya da düz metin (.txt) dosyası seçin.'
+      'Lütfen e-Devlet (Not Döküm Belgesi — tüm üniversiteler) veya BİLSİS (Hacettepe Not Durum Belgesi) PDF’i, ya da düz metin (.txt) dosyası seçin.'
     );
     return;
   }
@@ -214,7 +214,7 @@ async function handleFile(file) {
     if (parsed.summary.termCount === 0 || parsed.summary.totalCourses === 0) {
       showError(
         'Transkript dersleri bulunamadı',
-        'Dosyada Hacettepe BİLSİS (Not Durum Belgesi) veya e-Devlet (Not Döküm Belgesi) formatına uygun dönem ve ders satırı algılanamadı. Lütfen resmi transkript PDF’ini (metin katmanı olan) kullandığınızdan emin olun.'
+        'Dosyada e-Devlet (Not Döküm Belgesi) veya BİLSİS (Hacettepe) formatına uygun dönem ve ders satırı algılanamadı. Resmi transkript PDF’ini (metin katmanı olan) kullandığınızdan emin olun.'
       );
       setLoading(false);
       return;
@@ -343,7 +343,7 @@ function renderStudentBar() {
     els.formatBadge.title =
       parsed.format === 'edevlet'
         ? 'e-Devlet Not Döküm Belgesi formatı algılandı'
-        : 'BİLSİS Not Durum Belgesi formatı algılandı';
+        : 'BİLSİS (Hacettepe) Not Durum Belgesi algılandı';
   } else {
     els.formatBadge.hidden = true;
   }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hacettepe GPA &amp; CGPA Tahminleyici</title>
+    <title>GPA &amp; CGPA Tahminleyici — Transkriptten Dönem Sonu Notu</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -18,10 +18,10 @@
     <header class="topbar">
       <div class="container topbar__inner">
         <div class="brand">
-          <div class="brand__mark" aria-hidden="true">HÜ</div>
+          <div class="brand__mark" aria-hidden="true">GPA</div>
           <div class="brand__text">
             <h1 class="brand__title">GPA Tahminleyici</h1>
-            <p class="brand__subtitle">Hacettepe Not Durum Belgesi · GPA &amp; CGPA</p>
+            <p class="brand__subtitle">e-Devlet Not Döküm Belgesi (tüm üniversiteler) · BİLSİS (Hacettepe) · GPA &amp; CGPA</p>
           </div>
         </div>
         <div class="topbar__actions">
@@ -59,7 +59,7 @@
 
       <!-- Yükleme Alanı -->
       <section id="upload-section" class="upload-section" aria-label="Transkript yükleme">
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Hacettepe transkript PDF dosyasını seçin veya sürükleyip bırakın">
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Transkript PDF dosyasını seçin veya sürükleyip bırakın">
           <input id="file-input" type="file" accept=".pdf,application/pdf,.txt,text/plain" hidden />
           <div class="dropzone__icon" aria-hidden="true">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -71,7 +71,7 @@
           </div>
           <h2 class="dropzone__title">Transkript PDF’ini sürükleyip bırakın</h2>
           <p class="dropzone__desc">
-            Hacettepe Üniversitesi BİLSİS (<strong>Not Durum Belgesi</strong>) veya e-Devlet (<strong>Not Döküm Belgesi</strong>) PDF’i.
+            e-Devlet <strong>Not Döküm Belgesi</strong> (tüm üniversiteler) veya Hacettepe <strong>BİLSİS Not Durum Belgesi</strong> PDF’i.
           </p>
           <div class="dropzone__buttons">
             <button id="select-file-btn" class="btn btn--primary" type="button">
@@ -299,7 +299,7 @@
       <!-- Not Ölçeği Referansı -->
       <section class="card scale-card" aria-label="Not ölçeği">
         <div class="scale-card__head">
-          <h2 id="scale-card-title" class="scale-card__title">Hacettepe Üniversitesi Not Ölçeği</h2>
+          <h2 id="scale-card-title" class="scale-card__title">Not Ölçeği</h2>
           <p id="scale-card-note" class="scale-card__note">
             GPA ve CGPA hesabı AKTS ağırlıklıdır: <code>Σ(katsayı × AKTS) / Σ(AKTS)</code>.
             <strong>G</strong> (Geçti) ve <strong>M</strong> (Muaf) ortalamaya AKTS ile girmez; <strong>F1–F6</strong> ve <strong>K</strong> 0,00 sayılır.
@@ -311,7 +311,7 @@
 
     <footer class="footer">
       <div class="container footer__inner">
-        <span>Hacettepe Transkript GPA Tahminleyici</span>
+        <span>Transkript GPA &amp; CGPA Tahminleyici</span>
         <span>pdf.js yerel kopya · Sıfır dış istek · Veri tarayıcıda kalır</span>
       </div>
     </footer>

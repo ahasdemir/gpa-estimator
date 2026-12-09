@@ -283,7 +283,7 @@ export function detectGradeSystem(grades) {
 }
 
 export const FORMAT_LABELS = Object.freeze({
-  bilsis: 'BİLSİS',
+  bilsis: 'BİLSİS (Hacettepe)',
   edevlet: 'e-Devlet',
 });
 
