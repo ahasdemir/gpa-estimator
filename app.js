@@ -1,5 +1,6 @@
 import {
   DEFAULT_GRADE_SYSTEM,
+  GRADE_SYSTEMS,
   calculateEstimation,
   calculateTargetAgno,
   extractLinesFromPdfItems,
@@ -758,16 +759,34 @@ function renderTranscriptSection() {
 }
 
 function renderGradeScaleReference() {
-  const sys = getGradeSystem(state.gradeSystem);
-  els.scaleCardTitle.textContent = sys.title;
-  els.scaleCardNote.innerHTML = sys.noteHtml;
-  els.gradeScaleGrid.innerHTML = sys.referenceItems
+  const activeId = state.gradeSystem;
+  const systems = Object.values(GRADE_SYSTEMS);
+  els.scaleCardTitle.textContent = 'Not Ölçekleri';
+  els.scaleCardNote.innerHTML =
+    'Üç sistem birlikte gösterilir; seçili olan vurgulanır. GPA ve CGPA hesabı AKTS ağırlıklıdır: ' +
+    '<code>Σ(katsayı × AKTS) / Σ(AKTS)</code>. ' +
+    '<strong>G</strong> ve <strong>M</strong> ortalamaya girmez; başarısız notlar 0,00 sayılır.';
+  els.gradeScaleGrid.innerHTML = systems
     .map(
-      ([letter, pts]) => `
-      <div class="scale-item">
-        <span class="scale-item__letter">${letter}</span>
-        <span class="scale-item__pts">${pts}</span>
-      </div>
+      (sys) => `
+      <section class="scale-section${sys.id === activeId ? ' is-active' : ''}">
+        <h3 class="scale-section__title">
+          <span>${sys.title}</span>
+          ${sys.id === activeId ? '<span class="scale-section__tag">seçili</span>' : ''}
+        </h3>
+        <div class="scale-grid">
+          ${sys.referenceItems
+            .map(
+              ([letter, pts]) => `
+            <div class="scale-item">
+              <span class="scale-item__letter">${letter}</span>
+              <span class="scale-item__pts">${pts}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </section>
     `
     )
     .join('');
